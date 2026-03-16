@@ -1,0 +1,19 @@
+
+**********************************КОД************************************************************
+
+ADMINS = [12345, 67890]
+
+class AdminProtect(Filter):
+    def __init__(self):
+        self.admins = ADMINS
+
+    async def __call__(self, message: types.Message):
+        return message.from_user.id in self.admins
+
+
+**********************************КОД************************************************************
+
+@admin.message(AdminProtect(), Command('apanel'))
+async def apanel(message: types.Message):
+    await message.answer('Это панель администратора')
+
