@@ -1,19 +1,173 @@
+Отличный момент остановиться и правильно начать. Большинство проектов на Django начинают писать код слишком рано и потом переделывают половину системы. Правильный Этап №1 — фундамент проекта.
+Я распишу пошаговый план, который реально используют стартапы.
+________________________________________
+🚀 ЭТАП 1 — БАЗОВАЯ ИНФРАСТРУКТУРА ПРОЕКТА
+Цель этапа:
+получить стабильный backend-каркас
+с рабочей базой
+с пользователями
+с авторизацией
+После этапа 1 у тебя будет:
+•	рабочий backend
+•	база данных
+•	регистрация пользователей
+•	логин
+•	первый API endpoint
+Это занимает 1–3 дня.
+________________________________________
+1️⃣ Создать Django apps
+Сейчас у тебя, скорее всего, есть только core.
+Создай основные приложения.
+python manage.py startapp users
+python manage.py startapp tasks
+python manage.py startapp messaging
+python manage.py startapp reviews
+python manage.py startapp notifications
+Структура станет:
+project
+│
+apps
+ ├ users
+ ├ tasks
+ ├ messaging
+ ├ reviews
+ ├ notifications
+________________________________________
+2️⃣ Подключить apps в settings.py
+INSTALLED_APPS = [
+    ...
+    "apps.users",
+    "apps.tasks",
+    "apps.messaging",
+    "apps.reviews",
+    "apps.notifications",
+]
+________________________________________
+3️⃣ Создать кастомную модель пользователя
+Очень важно сделать это сразу.
+По умолчанию Django использует username, а нам нужен email login.
+В users/models.py:
+from django.contrib.auth.models import AbstractUser
 
-**********************************КОД************************************************************
+class User(AbstractUser):
+    username = None
+    email = models.EmailField(unique=True)
 
-ADMINS = [12345, 67890]
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = []
+________________________________________
+В settings.py:
+AUTH_USER_MODEL = "users.User"
+________________________________________
+4️⃣ Создать модель профиля
+users/models.py
+class Profile(models.Model):
 
-class AdminProtect(Filter):
-    def __init__(self):
-        self.admins = ADMINS
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE
+    )
 
-    async def __call__(self, message: types.Message):
-        return message.from_user.id in self.admins
+    name = models.CharField(max_length=120)
+    phone = models.CharField(max_length=30)
 
+    city = models.CharField(max_length=120)
 
-**********************************КОД************************************************************
+    rating = models.DecimalField(
+        max_digits=2,
+        decimal_places=1,
+        default=0
+    )
+________________________________________
+5️⃣ Сделать миграции
+python manage.py makemigrations
+python manage.py migrate
+Это создаст таблицы в PostgreSQL.
+________________________________________
+6️⃣ Создать суперпользователя
+python manage.py createsuperuser
+Потом зайди:
+http://127.0.0.1:8000/admin
+________________________________________
+7️⃣ Подключить модели в admin
+users/admin.py
+from django.contrib import admin
+from .models import User, Profile
 
-@admin.message(AdminProtect(), Command('apanel'))
-async def apanel(message: types.Message):
-    await message.answer('Это панель администратора')
+admin.site.register(User)
+admin.site.register(Profile)
+________________________________________
+8️⃣ Подключить Django REST Framework
+Установить:
+pip install djangorestframework
+Добавить:
+INSTALLED_APPS = [
+    ...
+    "rest_framework",
+]
+________________________________________
+9️⃣ Сделать первый API endpoint
+users/views.py
+from rest_framework.views import APIView
+from rest_framework.response import Response
+
+class HealthCheck(APIView):
+
+    def get(self, request):
+        return Response({"status": "ok"})
+________________________________________
+users/urls.py
+from django.urls import path
+from .views import HealthCheck
+
+urlpatterns = [
+    path("health/", HealthCheck.as_view())
+]
+________________________________________
+project/urls.py
+path("api/", include("apps.users.urls"))
+________________________________________
+Проверка:
+http://127.0.0.1:8000/api/health
+Ответ:
+{
+ "status": "ok"
+}
+________________________________________
+🎯 Результат этапа №1
+После этого у тебя будет:
+работающий Django backend
+PostgreSQL подключён
+кастомный User
+профили пользователей
+Django Admin
+REST API
+Это идеальный фундамент.
+________________________________________
+📅 ЭТАП №2 (следующий)
+Следующий шаг — ядро маркетплейса:
+categories
+tasks
+task_offers
+Это уже логика YouDo.
+________________________________________
+⚠️ Очень важный совет
+Первые 3 дня не трогай:
+•	чат
+•	уведомления
+•	платежи
+•	рейтинги
+Сначала:
+регистрация
+создание задания
+отклик на задание
+Это 80% ценности сервиса.
+________________________________________
+✅ Если хочешь, я могу дальше расписать Этап №2 — ядро маркетплейса, где мы создадим:
+•	модели Task
+•	TaskOffer
+•	Category
+•	API создания заданий
+•	API откликов
+Это примерно 20 endpoint-ов, которые дадут уже реально работающий сервис.
 
